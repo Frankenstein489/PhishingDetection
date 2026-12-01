@@ -1,97 +1,79 @@
-# Phishing URL Detection Project - Usage Guide
+# Phishing URL Detection & Blacklist Intelligence Web Application
 
-This repository contains a full-stack machine learning solution for detecting phishing websites. This guide focuses specifically on how to install, configure, and operate the application.
+An end-to-end machine learning and full-stack web application built with **Flask**, **SQLAlchemy**, and **Scikit-learn / XGBoost** to extract lexical, WHOIS, and HTML features from URLs, classify phishing threats in real time, and maintain a persistent SQLite threat blacklist.
 
----
-
-## 🛠 Installation & Setup
-
-Before running the application, you must set up your local environment and install the necessary dependencies.
-
-### 1. Clone the Repository
-Open your terminal or command prompt and run:
-```bash
-git clone [https://github.com/your-username/PhishingDetectionProject.git](https://github.com/your-username/PhishingDetectionProject.git)
-cd PhishingDetectionProject
+## System Architecture
+```text
+[User URL Input (templates/index.html & check.html)]
+                       │
+                       ▼
+        [SQLite Blacklist Lookup (database.py)] ──► instance/url_blacklist.db
+                       │ (If not cached)
+                       ▼
+    [Feature Extraction Engine (featuresExt.py)]
+      ├── Lexical URL structure (urllib)
+      ├── Domain registration & age (python-whois)
+      └── DOM & HTML parsing (BeautifulSoup4)
+                       │
+                       ▼
+     [ML Inference Engine (predictor.py)]
+      ├── XGBoost Classifier (xgboost_model.pkl)
+      ├── Random Forest (random_forest_model.pkl)
+      └── Decision Tree (decision_tree_model.pkl)
+                       │
+                       ▼
+      [Classification Verdict & Analytics (templates/results.html)]
 ```
 
-### 2. Create a Virtual Environment (Recommended)
-To prevent library conflicts, create a isolated environment:
-```bash
-# For Windows
-python -m venv venv
-venv\Scripts\activate
+## Repository Structure
+```text
+├── app.py                      # Main Flask web server and routing controller
+├── database.py                 # Flask-SQLAlchemy ORM models & blacklist database logic
+├── featuresExt.py              # URL lexical, WHOIS, and BeautifulSoup HTML feature extractor
+├── model.py                    # Model training, evaluation, and .pkl serialization pipeline
+├── predictor.py                # Real-time inference wrapper loading serialized .pkl models
+├── visual.py                   # Exploratory data analysis & model performance visualizations
+├── dataset.csv                 # Raw labeled phishing & legitimate URL dataset
+├── processed_dataset.csv       # Cleaned and feature-engineered dataset used for training
+├── xgboost_model.pkl           # Serialized XGBoost classifier
+├── random_forest_model.pkl     # Serialized Random Forest classifier
+├── decision_tree_model.pkl     # Serialized Decision Tree classifier
+├── model.pkl                   # Primary default serialized model artifact
+├── instance/
+│   └── url_blacklist.db        # SQLite database storing flagged phishing URLs
+├── templates/
+│   ├── index.html              # Landing page & URL submission interface
+│   ├── check.html              # Batch / detailed URL inspection view
+│   └── results.html            # Prediction confidence & feature breakdown view
+└── requirements.txt            # Pinned Python dependencies
+```
 
-# For macOS/Linux
+## Key Features
+* **Multi-Layer Feature Extraction (`featuresExt.py`):** Extracts lexical URL indicators, domain registration metadata via `python-whois`, and page-level HTML signals via `BeautifulSoup4` and `requests`.
+* **Multi-Model Benchmarking (`model.py` & `visual.py`):** Trains and compares **Decision Tree**, **Random Forest**, and **XGBoost** classifiers on `processed_dataset.csv`, generating diagnostic plots with `matplotlib` and `seaborn`.
+* **Persistent Blacklist Caching (`database.py`):** Uses `Flask-SQLAlchemy` backed by `instance/url_blacklist.db` to store known malicious URLs and accelerate repeat lookups.
+* **Interactive Web Interface (`app.py`):** Provides a responsive `Flask` UI (`index.html`, `check.html`, `results.html`) for real-time URL verification.
+
+## Installation & Quick Start
+```bash
+git clone https://github.com
+cd PhishingDetection
+
+# Create virtual environment and install pinned dependencies
 python3 -m venv venv
 source venv/bin/activate
-```
-
-### 3. Install Dependencies
-Install the required Python libraries using the provided requirements file:
-```bash
 pip install -r requirements.txt
-```
-*Key libraries being installed: Flask, Scikit-learn, XGBoost, Pandas, and BeautifulSoup4.*
 
----
-
-## 🚀 How to Use the Application
-
-### Step 1: Initialize the Machine Learning Model
-The web application requires a pre-trained model file (`model.pkl`) to make predictions. You must generate this by training the model on the provided dataset.
-
-```bash
+# (Optional) Re-train models and regenerate .pkl artifacts
 python model.py
-```
-**What happens here:** The script loads `dataset.csv`, extracts features, trains a high-accuracy XGBoost classifier, and saves the result as `model.pkl`. You only need to run this once unless you update the dataset.
 
-### Step 2: Start the Web Server
-Launch the Flask application to start the user interface and initialize the SQLite database.
-
-```bash
+# Start the Flask web application
 python app.py
 ```
-**What happens here:**
-The script starts a local server. It also calls `database.py` to create a `phishing.db` file (if it doesn't exist) to store your URL blacklist.
+Once running, open `http://127.0.0.1:5000` in your browser to test URLs.
 
-### Step 3: Access the Interface
-1. Open your web browser.
-2. Navigate to: `http://127.0.0.1:5000/`
-3. You will see the Phishing Detection homepage.
-
-### Step 4: Scanning a URL
-1. Copy a suspicious URL you want to test.
-2. Paste it into the input field on the **index.html** page.
-3. Click the **"Check"** button.
-4. The system will process the URL and redirect you to **results.html**, displaying whether the link is **"Phishy"** or **"Legitimate"**.
-
-
-
----
-
-## 🔧 Advanced Usage & Features
-
-### Managing the Blacklist
-The application includes a built-in protection layer. When the machine learning model identifies a URL as phishing:
-* The URL is automatically saved to the **SQLite database**.
-* The next time any user checks that specific URL, the app will instantly flag it as "Phishy" via the `database.py` logic without needing to re-run the ML model.
-
-### Data Visualization (Optional)
-If you wish to see the statistical analysis of the phishing data before using the tool, run:
-```bash
-python visual.py
-```
-This will save several graphs into a `diagrams/` folder. These charts help you visualize how the model distinguishes between safe and malicious links based on features like URL length and HTTPS usage.
-
-
-
----
-
-## 📝 Usage Notes & Troubleshooting
-
-* **Database Reset:** If you wish to clear the blacklist, simply delete the `.db` file in the project directory; the app will recreate an empty one upon the next launch.
-* **WHOIS Limits:** The `featuresExt.py` script uses the `whois` library. If you check too many URLs in a very short period, your IP might be temporarily throttled by WHOIS servers.
-* **Browser Errors:** Ensure no other service is using port 5000. If you see an "Address already in use" error, close other Flask apps or change the port in `app.run()`.
-
----
+## Tech Stack
+* **Backend & Database:** Python 3.11, Flask 3.1.0, Flask-SQLAlchemy 3.x, SQLite
+* **Machine Learning & Data:** Scikit-learn 1.5.2, XGBoost 2.1.2, Pandas 2.2.3, NumPy 2.0.2
+* **Web Scraping & Domain Intel:** BeautifulSoup4 4.12, Requests 2.32.3, python-whois 0.9.5
+* **Visualization:** Matplotlib 3.9.4, Seaborn 0.13.2
