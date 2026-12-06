@@ -1,3 +1,4 @@
+import os
 from flask import Flask, redirect, url_for, request, render_template  # Importing Flask and related functions
 import predictor as pr  # Importing the predictor module for URL classification
 import database as db  # Importing the database module for URL blacklist management
@@ -18,16 +19,19 @@ def index():
 @app.route('/catch_phish', methods=['POST', 'GET'])  # Route for the URL submission form
 def catch_phish():
     if request.method == 'POST':  # Check if the request method is POST
-        url = request.form.get('url')  # Get the URL from the submitted form
-        print(url)  # Print the URL to the console (for debugging purposes)
+        url = (request.form.get('url') or '').strip()  # Get the URL from the submitted form
+        if not url:
+            return render_template('check.html')
         return redirect(url_for('results', url=url))  # Redirect to the results page with the URL
     return render_template('check.html')  # Render the URL check form template
 
 @app.route('/results', methods=['POST', 'GET'])  # Route for displaying classification results
 def results():
-    url = request.args.get('url', None)  # Get the URL from the query parameters
+    url = (request.args.get('url') or '').strip()  # Get the URL from the query parameters
+    if not url:
+        return redirect(url_for('catch_phish'))
     res = pr.classifyURL(url)  # Classify the URL using the predictor module
     return render_template('results.html', url=url, res=res)  # Render the results template with URL and classification result
 
 if __name__ == '__main__':  # Check if the script is being run directly
-    app.run(debug=True)  # Start the Flask application in debug mode
+    app.run(debug=os.environ.get('FLASK_DEBUG') == '1')
