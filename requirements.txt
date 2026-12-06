@@ -1,18 +1,12 @@
-# Data and plotting
-numpy==2.0.2
-pandas==2.2.3
-matplotlib==3.9.4
-seaborn==0.13.2
-
-# Machine learning (scikit-learn and xgboost match the saved .pkl models)
-scikit-learn==1.5.2
-xgboost==2.1.2
-
-# Web app
-Flask==3.1.0
-Flask-SQLAlchemy==3.1.1
-
-# URL feature extraction
-requests==2.32.3
-beautifulsoup4==4.12.3
-python-whois==0.9.5
+Flask
+Flask-SQLAlchemy
+scikit-learn
+xgboost
+pandas
+numpy
+matplotlib
+seaborn
+beautifulsoup4
+lxml
+requests
+python-whois
